@@ -1,0 +1,177 @@
+langchain:
+  api:
+    # Replace with your actual OpenAI API key (optional - using local Ollama)
+    key:
+  # API call timeout (increased for Confluence page loading)
+  timeout: 180
+
+# Ollama In-House Model Configuration
+ollama:
+  base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model-name: ${OLLAMA_MODEL_NAME:qwen2.5:3b-instruct}
+  vision-model-name: ${OLLAMA_VISION_MODEL_NAME:llava:7b}
+  # Add these new properties:
+  num-ctx: 8192        # Increased context window for larger document retrieval
+  temperature: 0.1     # Ensures stable document analysis
+  timeout: 180         # Increased to 180 seconds for vision models
+
+# Embedding Model Configuration
+# Supported providers: local (AllMiniLmL6V2), ollama, openai
+embedding:
+  provider: ${EMBEDDING_PROVIDER:local}    # Options: local, ollama, openai
+  model-name: ${EMBEDDING_MODEL:}          # Model name (for ollama/openai)
+  # Note: Changing embedding model requires re-indexing all documents!
+  # Dimensions by model:
+  #   - local (AllMiniLmL6V2): 384
+  #   - ollama (nomic-embed-text): 768
+  #   - openai (text-embedding-3-small): 1536
+# Confluence Configuration
+confluence:
+  base-url:   # Your Confluence base URL
+  space-key:                    # Target space for log analysis
+  parent-page-titles:    # Comma-separated parent pages to search under
+  # For authentication, use ONE of the following methods:
+  # Method 1: Personal Access Token (recommended)
+  access-token: ${CONFLUENCE_TOKEN:}  # Set CONFLUENCE_TOKEN environment variable
+  # Method 2: Basic Auth (username + API token for Confluence Cloud, or username + password for Server)
+  username: ${CONFLUENCE_USERNAME:}   # Set CONFLUENCE_USERNAME environment variable
+  password: ${CONFLUENCE_PASSWORD:}   # Set CONFLUENCE_PASSWORD environment variable or API token
+
+# Value Edge (OpenText) Configuration
+valueedge:
+  base-url: ${VALUEEDGE_BASE_URL:}
+  client-id: ${VALUEEDGE_CLIENT_ID:}
+  client-secret: "${VALUEEDGE_CLIENT_SECRET:}"
+  # Shared Space and Workspace IDs usually required for API access
+  # Tip: In Octane URL `?p=1001/2002`, 1001 is shared-space-id, 2002 is workspace-id
+  shared-space-id: ${VALUEEDGE_SHARED_SPACE_ID:}
+  workspace-id: ${VALUEEDGE_WORKSPACE_ID:}
+
+# RAG Configuration
+rag:
+  max-results: 6                      # Maximum documents to retrieve for RAG (increased for broad queries)
+  min-score: 0.3                      # Minimum similarity score threshold (lowered for better recall)
+  hybrid:
+    enabled: true                      # Enable hybrid search (semantic + keyword)
+    semantic-weight: 0.7               # Weight for semantic (embedding) search
+    keyword-weight: 0.3                # Weight for keyword (full-text) search
+
+# OCR Configuration (Tesseract)
+ocr:
+  enabled: true                        # Enable/disable OCR functionality
+  language: eng                        # OCR language (eng, fra, deu, etc.)
+  data-path: ""                        # Custom tessdata path (empty = system default)
+  page-seg-mode: 3                     # Page segmentation mode (3 = fully automatic, no OSD needed)
+  ocr-engine-mode: 1                   # OCR engine mode (1 = LSTM only)
+
+# Audio/Video Transcription Configuration (Whisper)
+transcription:
+  model: whisper                       # Transcription model to use
+  whisper:
+    model-size: ${WHISPER_MODEL_SIZE:base}  # Options: tiny, base, small, medium, large
+  ffmpeg-path: ${FFMPEG_PATH:}         # Custom FFmpeg path (auto-detected if empty)
+  timeout-minutes: 30                  # Transcription timeout
+  temp-dir: ${java.io.tmpdir}/transcriptions  # Temporary directory for audio files
+
+# PostgreSQL + pgvector Configuration
+database:
+  host: ${DB_HOST:localhost}
+  port: ${DB_PORT:5436}
+  name: ${DB_NAME:ragbot}
+  user: ${DB_USER:postgres}
+  password: ${DB_PASSWORD:postgres}
+  table: embeddings
+  dimension: 384                        # AllMiniLmL6V2 embedding dimension
+
+spring:
+  # Flyway Database Migration Configuration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true           # For existing databases, baseline at V1
+    baseline-version: 0                 # Baseline version (migrations start at V1)
+    validate-on-migrate: true           # Validate migrations before running
+    out-of-order: false                 # Don't allow out-of-order migrations
+    
+  # JPA / Hibernate Configuration
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5436}/${DB_NAME:ragbot}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    # Connection Pool Optimization (HikariCP)
+    hikari:
+      maximum-pool-size: 20               # Max connections in pool
+      minimum-idle: 5                     # Min idle connections
+      connection-timeout: 30000           # 30 seconds
+      idle-timeout: 600000                # 10 minutes
+      max-lifetime: 1800000               # 30 minutes
+      leak-detection-threshold: 300000    # 120 seconds (increased from 60s)
+      connection-test-query: SELECT 1
+  jpa:
+    hibernate:
+      ddl-auto: validate                  # Validate schema against entities (Flyway manages DDL)
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Performance optimizations
+        jdbc:
+          batch_size: 25                  # Batch inserts/updates
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+        # Disable Hibernate second-level/JCache cache (no JCache provider on classpath)
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+  # File Upload Configuration
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB          # Maximum size for single file
+      max-request-size: 50MB        # Maximum size for entire request
+      file-size-threshold: 2MB      # Files larger than this are written to disk
+      location: ${java.io.tmpdir}   # Temporary storage location
+  
+  # Thymeleaf Configuration
+  thymeleaf:
+    cache: false
+  
+  # Web Resources Configuration
+  web:
+    resources:
+      cache:
+        period: 0
+  
+  # MVC Configuration
+  mvc:
+    async:
+      request-timeout: 600000  # 10 minutes for long-running requests
+
+# Server Configuration (optional but recommended)
+server:
+  tomcat:
+    max-swallow-size: 50MB           # Tomcat max upload size
+    max-http-form-post-size: 50MB         # Max HTTP POST size
+  port: 8080
+  
+# Logging Configuration is managed by logback-spring.xml
+# Log file: logs/application.log
+
+# Scheduled Tasks Configuration
+sbot:
+  # Master switch for all scheduled tasks
+  scheduling:
+    enabled: false
+  
+  # Cleanup Configuration
+  cleanup:
+    enabled: false
+    retention-days: 30
+    cron: "0 0 2 * * *" # Default: 2 AM daily
+  
+  # Stats Logging Configuration
+  stats:
+    enabled: false
+    cron: "0 0 */6 * * *" # Default: Every 6 hours

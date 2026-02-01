@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  app:
+    image: ragbot-app
+    container_name: ragbot-app
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ragbot
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      
+      # Ollama Configuration
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL_NAME=${OLLAMA_MODEL_NAME:-qwen2.5:3b-instruct}
+      - OLLAMA_VISION_MODEL_NAME=${OLLAMA_VISION_MODEL_NAME:-llama3.2-vision:latest}
+      
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: ragbot-postgres
+    environment:
+      POSTGRES_DB: ragbot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Extensions must be enabled before Flyway runs - this only creates extensions
+      - ./init-db.sql:/docker-entrypoint-initdb.d/00-init-extensions.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ragbot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+    driver: local

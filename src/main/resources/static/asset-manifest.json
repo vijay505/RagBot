@@ -1,0 +1,25 @@
+{
+  "files": {
+    "main.css": "/static/css/main.5f333033.css",
+    "main.js": "/static/js/main.08b5df37.js",
+    "static/media/fa-solid-900.ttf": "/static/media/fa-solid-900.2582b0e4bcf85eceead0.ttf",
+    "static/media/fa-brands-400.ttf": "/static/media/fa-brands-400.1815e00441357e01619e.ttf",
+    "static/media/fa-solid-900.woff2": "/static/media/fa-solid-900.2463b90d9a316e4e5294.woff2",
+    "static/media/fa-brands-400.woff2": "/static/media/fa-brands-400.c210719e60948b211a12.woff2",
+    "static/media/fa-regular-400.ttf": "/static/media/fa-regular-400.914997e1bdfc990d0897.ttf",
+    "static/media/fa-regular-400.woff2": "/static/media/fa-regular-400.89999bdf5d835c012025.woff2",
+    "static/media/fa-v4compatibility.ttf": "/static/media/fa-v4compatibility.da94ef451f4969af06e6.ttf",
+    "static/media/fa-v4compatibility.woff2": "/static/media/fa-v4compatibility.ea8f94e1d22e0d35ccd4.woff2",
+    "static/media/confluence-1.svg": "/static/media/confluence-1.0e202a3d3c7c039a598c4649b32b2b84.svg",
+    "static/media/jira-1.svg": "/static/media/jira-1.1b79d9d02350c124716652a3e72b8376.svg",
+    "index.html": "/index.html",
+    "static/media/gitlab-1.svg": "/static/media/gitlab-1.ddf2dc09f7fb34b4315315dbc49ceaa0.svg",
+    "static/media/valueedge-1.svg": "/static/media/valueedge-1.d9969ffb05a40e1fb39268c644c46176.svg",
+    "main.5f333033.css.map": "/static/css/main.5f333033.css.map",
+    "main.08b5df37.js.map": "/static/js/main.08b5df37.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.5f333033.css",
+    "static/js/main.08b5df37.js"
+  ]
+}
